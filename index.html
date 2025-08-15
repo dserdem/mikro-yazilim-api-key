@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MİKRO ŞİFRE ÜRETİCİ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  <style>
+    :root{
+      --bg: #0b1020; /* arka plan */
+      --card: rgba(255,255,255,.07);
+      --card-border: rgba(255,255,255,.12);
+      --text: #e8eaf2;
+      --muted: #aab0c0;
+      --primary: #7c5cff;
+      --primary-600:#6042f2;
+      --success: #25d366;
+      --danger: #ef4444;
+      --shadow: 0 10px 40px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+
+    *{ box-sizing: border-box }
+    html,body{ height:100% }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 1200px at 10% 10%, #1a1f3a 0%, transparent 55%),
+                  radial-gradient(1000px 900px at 90% 20%, #231b4a 0%, transparent 60%),
+                  linear-gradient(180deg, #0a0f1e 0%, #0b1020 100%);
+      display:grid;
+      place-items:center;
+      padding: 28px 16px;
+    }
+
+    .app{
+      width: min(920px, 100%);
+    }
+
+    .header{
+      text-align:center;
+      margin-bottom: 20px;
+    }
+    .title{
+      font-size: clamp(24px, 4vw, 36px);
+      letter-spacing:.4px;
+      font-weight: 700;
+      margin:0 0 6px 0;
+    }
+    .subtitle{
+      margin:0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 760px){
+      .grid{
+        grid-template-columns: 1.2fr .8fr;
+        gap: 18px;
+      }
+    }
+
+    .field{
+      display:flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .label{ font-weight:600; font-size: 14px; }
+
+    .input-row{
+      display:flex; gap:10px; align-items:center;
+    }
+
+    .input, .select{
+      flex:1;
+      border:1px solid var(--card-border);
+      background:#0f152b;
+      color:var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 16px;
+      outline: none;
+      transition: border .15s ease, box-shadow .15s ease;
+    }
+    .input:focus, .select:focus{
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(124,92,255,.18);
+    }
+
+    .btn{ 
+      border: 0; 
+      border-radius: 12px; 
+      padding: 12px 14px; 
+      font-weight: 600; 
+      cursor: pointer; 
+      transition: transform .05s ease, filter .2s ease, background .2s ease; 
+      user-select:none; 
+      -webkit-tap-highlight-color: transparent;
+      display:inline-flex; align-items:center; gap:8px;
+    }
+    .btn:active{ transform: translateY(1px) }
+    .btn.primary{ background: var(--primary); color:white }
+    .btn.primary:hover{ filter: brightness(1.08) }
+
+    .btn.ghost{ background: transparent; color: var(--text); border:1px solid var(--card-border) }
+    .btn.ghost:hover{ border-color: var(--primary) }
+
+    .btn.icon{ padding: 10px 12px }
+
+    .row{ display:flex; gap:10px; align-items:center; flex-wrap: wrap }
+
+    .muted{ color: var(--muted); font-size: 13px }
+
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background: #0c1330;
+      border:1px solid var(--card-border);
+      padding: 2px 6px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .block{
+      background: #0f152b;
+      border:1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      color: #e6e9f7;
+      font-size: 14px;
+      line-height: 1.55;
+      position: relative;
+    }
+    .block .toolbar{
+      position: absolute; right: 10px; top: 10px; display:flex; gap:8px;
+    }
+
+    .two-col{ display:grid; grid-template-columns: 1fr; gap: 12px }
+    @media (min-width: 760px){ .two-col{ grid-template-columns: 1fr 1fr } }
+
+    .footer{ margin-top: 14px; display:flex; justify-content: space-between; align-items:center; flex-wrap:wrap; gap:10px }
+
+    .badge{ font-size: 12px; padding: 6px 10px; border-radius: 999px; border:1px solid var(--card-border); background: #0e1530; color:var(--muted) }
+
+    .hint{ margin-top:6px }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1 class="title">Api Key</h1>
+      <p class="subtitle">Mikro Yazılım <strong>API</strong> Bağlantısı şifre üretici</p>
+    </header>
+
+    <section class="card">
+      <div class="grid">
+        <!-- LEFT: Form -->
+        <div>
+          <div class="field">
+            <label for="pwd" class="label">Şifre</label>
+            <div class="input-row">
+              <input type="password" id="pwd" class="input" placeholder="Şifrenizi yazın" autocomplete="current-password" />
+              <button class="btn ghost icon" id="togglePwd" aria-label="Göster/Gizle">👁️</button>
+            </div>
+            <div class="row hint">
+              <span class="muted">Kısayol: <span class="kbd">Enter</span> ile üret • <span class="kbd">Ctrl/Cmd + C</span> ile kopyala</span>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="algo" class="label">Algoritma</label>
+              <select id="algo" class="select">
+                <option value="MD5" selected>MD5</option>
+                <option value="SHA1">SHA-1</option>
+                <option value="SHA256">SHA-256</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sep" class="label">Birleştirme</label>
+              <select id="sep" class="select">
+                <option value="space" selected>YYYY-MM-DD ␠ Şifre</option>
+                <option value="dash">YYYY-MM-DD - Şifre</option>
+                <option value="none">YYYYMMDDŞifre</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <button id="btnHash" class="btn primary">⚡ Hash Üret</button>
+            <button id="btnClear" class="btn ghost">🧹 Temizle</button>
+          </div>
+        </div>
+
+        <!-- RIGHT: Debug/Output -->
+        <div>
+          <div class="field">
+            <label class="label">Önizleme (payload)</label>
+            <div class="block" id="debug">
+              <div class="toolbar">
+                <button class="btn ghost icon" data-copy="#debug" title="Kopyala">📋</button>
+              </div>
+              <div id="debugText">–</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label">Hash Sonucu</label>
+            <div class="block" id="hash">
+              <div class="toolbar">
+                <button class="btn ghost icon" data-copy="#hashVal" title="Kopyala">📋</button>
+              </div>
+              <div id="hashVal">–</div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <span class="badge" id="todayBadge">Tarih: –</span>
+            <span class="muted">Crypto-JS 4.2.0</span>
+            <span class="muted">ErdemSoft | Entry Bilişim</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ——— Yardımcılar ———
+    const $ = (q, root=document) => root.querySelector(q);
+    const $$ = (q, root=document) => [...root.querySelectorAll(q)];
+
+    function todayYYYYMMDD(){
+      const dt = new Date();
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth()+1).padStart(2,'0');
+      const d = String(dt.getDate()).padStart(2,'0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function buildPayload(dateStr, pwd, sep){
+      if(!pwd) return '';
+      switch(sep){
+        case 'dash': return `${dateStr} - ${pwd}`;
+        case 'none': return `${dateStr.replaceAll('-','')}${pwd}`;
+        default: return `${dateStr} ${pwd}`; // space
+      }
+    }
+
+    function hashIt(algo, text){
+      if(!text) return '';
+      if(algo === 'SHA1') return CryptoJS.SHA1(text).toString();
+      if(algo === 'SHA256') return CryptoJS.SHA256(text).toString();
+      return CryptoJS.MD5(text).toString(); // default MD5
+    }
+
+    // ——— UI Mantığı ———
+    const elPwd = $('#pwd');
+    const elAlgo = $('#algo');
+    const elSep = $('#sep');
+    const elDebug = $('#debugText');
+    const elHash = $('#hashVal');
+    const elBadge = $('#todayBadge');
+
+    function render(){
+      const today = todayYYYYMMDD();
+      elBadge.textContent = `Tarih: ${today}`;
+
+      const payload = buildPayload(today, elPwd.value.trim(), elSep.value);
+      elDebug.textContent = payload || '–';
+      const h = hashIt(elAlgo.value, payload);
+      elHash.textContent = h || '–';
+    }
+
+    function copyFrom(selector){
+      const node = $(selector);
+      const text = node?.textContent?.trim();
+      if(!text || text==='–') return;
+      navigator.clipboard.writeText(text).then(()=>{
+        toast('Kopyalandı');
+      }).catch(()=>{
+        toast('Kopyalanamadı', true);
+      });
+    }
+
+    // Mini toast
+    function toast(msg, danger=false){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position='fixed';
+      t.style.bottom='18px';
+      t.style.left='50%';
+      t.style.transform='translateX(-50%)';
+      t.style.background= danger? 'var(--danger)':'var(--success)';
+      t.style.color='#fff';
+      t.style.padding='10px 14px';
+      t.style.borderRadius='999px';
+      t.style.boxShadow='var(--shadow)';
+      t.style.zIndex='9999';
+      document.body.appendChild(t);
+      setTimeout(()=>{ t.remove() }, 1400);
+    }
+
+    // ——— Eventler ———
+    $('#btnHash').addEventListener('click', render);
+    $('#btnClear').addEventListener('click', () => { elPwd.value=''; render(); elPwd.focus(); });
+    $('#togglePwd').addEventListener('click', () => {
+      const t = elPwd.getAttribute('type')==='password' ? 'text' : 'password';
+      elPwd.setAttribute('type', t);
+      $('#togglePwd').textContent = t==='password' ? '👁️' : '🙈';
+      elPwd.focus();
+    });
+
+    ['input','change'].forEach(evt => {
+      elPwd.addEventListener(evt, render);
+      elAlgo.addEventListener(evt, render);
+      elSep.addEventListener(evt, render);
+    });
+
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter') render();
+      if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='c') copyFrom('#hashVal');
+    });
+
+    $$('[data-copy]').forEach(btn => {
+      btn.addEventListener('click', () => copyFrom(btn.getAttribute('data-copy')));
+    });
+
+    // İlk render
+    render();
+  </script>
+</body>
+</html>
